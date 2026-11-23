@@ -1,0 +1,209 @@
+---
+/**
+ * Das Formular der Warteliste — einmal im Banner, einmal im Popup.
+ * Das Skript dazu steht in ListaEspera.astro und bedient beide.
+ *
+ * Der Wortlaut neben dem Häkchen steht in einem eigenen <span> OHNE Link:
+ * das Skript liest genau diesen textContent als Einwilligungsnachweis
+ * (siehe AbejasEducan.astro, gleiche Regel). Der Link zur Datenschutzseite
+ * steht deshalb darunter.
+ */
+import type { Dict, Lang } from '../i18n';
+import { privacidadRuta } from '../data/privacidad';
+
+interface Props {
+  t: Dict;
+  lang: Lang;
+  origen: 'banner' | 'popup';
+}
+
+const { t, lang, origen } = Astro.props;
+const l = t.listaEspera;
+const id = (campo: string) => `le-${origen}-${campo}`;
+---
+
+<form
+  class="le-form"
+  data-le-form
+  data-origen={origen}
+  data-lang={lang}
+  data-textos={JSON.stringify({
+    enviando: l.enviando,
+    errConexion: l.errConexion,
+    errRechazado: l.errRechazado,
+  })}
+  novalidate
+>
+  <div class="le-campos">
+    <div class="le-campo">
+      <label for={id('nombre')}>{l.campoNombre}</label>
+      <input
+        id={id('nombre')}
+        name="nombre"
+        type="text"
+        autocomplete="name"
+        minlength="2"
+        maxlength="120"
+        required
+      />
+    </div>
+    <div class="le-campo">
+      <label for={id('mail')}>{l.campoMail}</label>
+      <input
+        id={id('mail')}
+        name="mail"
+        type="email"
+        autocomplete="email"
+        inputmode="email"
+        maxlength="254"
+        required
+      />
+    </div>
+  </div>
+
+  {/* Honigtopf: Menschen sehen es nicht, einfache Bots füllen es aus. */}
+  <div class="le-trampa" aria-hidden="true">
+    <label for={id('web')}>Web</label>
+    <input id={id('web')} name="web" type="text" tabindex="-1" autocomplete="off" />
+  </div>
+
+  <label class="le-consent">
+    <input type="checkbox" name="consentimiento" required />
+    <span data-le-consent-texto>{l.consentimiento}</span>
+  </label>
+  <p class="le-priv">
+    <a href={privacidadRuta[lang]} target="_blank" rel="noopener noreferrer">{l.privacidad}</a>
+  </p>
+
+  <p class="le-error" data-le-error role="alert" hidden></p>
+
+  <button type="submit" class="btn le-enviar" data-le-enviar>{l.cta}</button>
+</form>
+
+<div class="le-ok" data-le-ok role="status" hidden>
+  <strong>{l.okTitulo}</strong>
+  <span>{l.okTexto}</span>
+</div>
+
+<style>
+  .le-form {
+    display: grid;
+    gap: var(--sp-3);
+    width: 100%;
+    max-width: 34rem;
+  }
+
+  .le-campos {
+    display: grid;
+    gap: var(--sp-3);
+  }
+
+  @media (min-width: 560px) {
+    .le-campos {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .le-campo {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .le-campo label {
+    font-size: var(--fs-300);
+    color: var(--tinta-suave);
+  }
+
+  .le-campo input {
+    font: inherit;
+    padding: 0.65em 0.9em;
+    border: 1.5px solid var(--miel-300);
+    border-radius: var(--r-sm);
+    background: #fffdf8;
+    color: var(--tinta);
+    min-width: 0;
+  }
+
+  .le-campo input:focus-visible {
+    outline: 3px solid var(--miel-500);
+    outline-offset: 1px;
+  }
+
+  .le-campo input:user-invalid {
+    border-color: var(--barro-500);
+  }
+
+  .le-trampa {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .le-consent {
+    display: flex;
+    gap: var(--sp-3);
+    align-items: flex-start;
+    font-size: var(--fs-300);
+    color: var(--tinta-suave);
+    line-height: var(--lh-snug);
+  }
+
+  .le-consent input {
+    margin-top: 0.2em;
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--miel-700);
+  }
+
+  .le-priv {
+    margin: calc(var(--sp-2) * -1) 0 0;
+    padding-left: calc(1.1rem + var(--sp-3));
+    font-size: var(--fs-200);
+  }
+
+  .le-priv a {
+    color: var(--tinta-suave);
+    text-underline-offset: 0.2em;
+  }
+
+  .le-error {
+    margin: 0;
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-sm);
+    border-left: 4px solid var(--barro-500);
+    background: var(--barro-100);
+    font-size: var(--fs-300);
+  }
+
+  .le-enviar {
+    justify-self: start;
+  }
+
+  .le-enviar[disabled] {
+    opacity: 0.65;
+    cursor: progress;
+  }
+
+  .le-ok {
+    display: grid;
+    gap: var(--sp-1);
+    padding: var(--sp-4) var(--sp-5);
+    border-radius: var(--r-md);
+    background: #fffdf8;
+    border-left: 4px solid var(--miel-500);
+    max-width: 34rem;
+  }
+
+  .le-ok strong {
+    font-family: var(--font-display);
+    font-size: var(--fs-600);
+  }
+
+  .le-ok[hidden],
+  .le-form[hidden] {
+    display: none;
+  }
+</style>

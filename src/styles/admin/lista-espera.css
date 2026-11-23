@@ -1,0 +1,48 @@
+/* Backend — Lista de espera */
+
+.adm-espera__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.adm-espera__resumen {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: var(--fs-300);
+}
+
+.adm-espera__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.adm-espera__info {
+  flex: 1 1 14rem;
+  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.adm-espera__nombre,
+.adm-espera__mail {
+  overflow-wrap: anywhere;
+}
+
+.adm-espera__mail {
+  color: var(--barro-700);
+}
+
+.adm-espera__meta {
+  font-size: var(--fs-200);
+  color: var(--tinta-tenue);
+}
+
+.adm-espera__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}

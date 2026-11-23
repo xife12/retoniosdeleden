@@ -20,6 +20,7 @@
  *   #/on-tour/<id>        Editor, bestehendes Seminar
  *   #/on-tour/zona/nueva  Editor, neue Anfahrtszone
  *   #/on-tour/zona/<id>   Editor, bestehende Anfahrtszone
+ *   #/lista-espera        Warteliste für das Buch
  *
  * Verwerf-Schutz (P3): ein Editor meldet über `setLeaveGuard()` an, dass es
  * ungespeicherte Änderungen gibt. Der Router fragt vor jedem Wechsel. Beim
@@ -44,6 +45,7 @@ export type Route =
   // keinen Zurück-Knopf aus dem Zoneneditor heraus. Begründung ausführlich
   // in on-tour-view.ts.
   | { view: 'onTour' }
+  | { view: 'listaEspera' }
   | { view: 'seminario'; id: string | 'nuevo' }
   | { view: 'zona'; id: string | 'nueva' }
   // Dokumentenablage. Anders als Talleres/Casas sind das nicht zwei Ebenen
@@ -81,6 +83,8 @@ export function routeToHash(route: Route): string {
       return '#/modulos';
     case 'modulo':
       return `#/modulos/${route.id}`;
+    case 'listaEspera':
+      return '#/lista-espera';
     case 'onTour':
       return '#/on-tour';
     case 'seminario':
@@ -113,6 +117,9 @@ export function parseRoute(hash: string): Route {
   }
   if (section === 'talleres') {
     return id ? { view: 'taller', id } : { view: 'talleres' };
+  }
+  if (section === 'lista-espera') {
+    return { view: 'listaEspera' };
   }
   if (section === 'modulos') {
     return id ? { view: 'modulo', id } : { view: 'modulos' };

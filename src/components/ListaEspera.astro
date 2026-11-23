@@ -1,0 +1,476 @@
+---
+/**
+ * Warteliste für das Buch: das Banner in der Bienen-Sektion und das Popup,
+ * das sich nach einigen Sekunden öffnet. Beide benutzen dasselbe Formular
+ * (ListaEsperaForm.astro) und dasselbe Skript hier unten.
+ *
+ * Die Daten gehen in public.lista_espera (Migration 009) und sind im
+ * Backend unter "Lista de espera" zu sehen.
+ *
+ * Unabhängig von `libroActivo` (src/config.ts): das Buch selbst ist noch
+ * nicht erreichbar, die Warteliste soll aber schon laufen.
+ */
+import type { Dict, Lang } from '../i18n';
+import ListaEsperaForm from './ListaEsperaForm.astro';
+
+interface Props {
+  t: Dict;
+  lang: Lang;
+}
+
+const { t, lang } = Astro.props;
+const l = t.listaEspera;
+---
+
+<aside class="le-banner" data-le-banner data-reveal aria-labelledby="le-banner-tit">
+  <span class="le-book" aria-hidden="true">
+    <svg viewBox="0 0 200 150">
+      <ellipse cx="100" cy="134" rx="76" ry="10" fill="#8a7b68" opacity="0.2" filter="url(#wc-wash)" />
+      <g class="le-glow">
+        <ellipse cx="100" cy="96" rx="58" ry="22" fill="url(#pg-sol)" opacity="0.85" filter="url(#wc-wash)" />
+      </g>
+      <path d="M24 128 L 24 66 C 56 52, 96 52, 100 62 L 100 128 Z" fill="#c1714f" filter="url(#wc-soft)" />
+      <path d="M176 128 L 176 66 C 144 52, 104 52, 100 62 L 100 128 Z" fill="#a85f40" filter="url(#wc-soft)" />
+      <g class="le-cover">
+        <path d="M100 62 C 96 52, 56 52, 24 66 L 24 60 C 56 44, 96 44, 100 54 Z" fill="#8f4c31" filter="url(#wc-rough)" />
+        <path d="M100 54 C 104 44, 144 44, 176 60 L 176 66 C 144 52, 104 52, 100 62 Z" fill="#7d4029" filter="url(#wc-rough)" />
+      </g>
+      <g fill="#fffdf8" opacity="0.9">
+        <path d="M32 122 L 32 70 C 58 60, 92 60, 96 68 L 96 122 Z" filter="url(#wc-rough)" />
+        <path d="M168 122 L 168 70 C 142 60, 108 60, 104 68 L 104 122 Z" filter="url(#wc-rough)" />
+      </g>
+      <g class="le-sparks" fill="#f3c87f">
+        <circle cx="76" cy="46" r="3" /><circle cx="118" cy="38" r="2.4" /><circle cx="98" cy="30" r="2" />
+      </g>
+    </svg>
+  </span>
+
+  <div class="le-copy">
+    <span class="kicker">{l.kicker}</span>
+    <h3 class="le-title" id="le-banner-tit">{l.title}</h3>
+    <span class="bubble le-bubble">{l.bubble}</span>
+    <p class="le-text">{l.text}</p>
+    <span class="chip chip--miel le-badge">{l.badge}</span>
+    <ListaEsperaForm t={t} lang={lang} origen="banner" />
+  </div>
+</aside>
+
+{/* ---------- Popup ---------- */}
+<div class="le-backdrop" data-le-backdrop hidden></div>
+<div
+  class="le-popup"
+  data-le-popup
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="le-popup-tit"
+  hidden
+>
+  <button type="button" class="le-cerrar" data-le-cerrar aria-label={l.cerrar}>×</button>
+  <span class="kicker">{l.popupKicker}</span>
+  <h3 class="le-popup-title" id="le-popup-tit">{l.popupTitulo}</h3>
+  <p class="le-text">{l.text}</p>
+  <ListaEsperaForm t={t} lang={lang} origen="popup" />
+</div>
+
+<script>
+  import { anotarEnLista } from '../lib/lista-espera';
+
+  const CLAVE_LISTA = 're:lista';
+  const CLAVE_CERRADO = 're:lista-cerrado';
+  const PAUSA_DIAS = 14;
+  /** Das Popup öffnet nach dieser Zeit oder bei dieser Scrolltiefe. */
+  const ESPERA_MS = 15000;
+  const SCROLL_MIN = 0.5;
+
+  const leer = (clave: string): string | null => {
+    try {
+      return localStorage.getItem(clave);
+    } catch {
+      return null;
+    }
+  };
+  const poner = (clave: string, valor: string): void => {
+    try {
+      localStorage.setItem(clave, valor);
+    } catch {
+      /* Ohne Speicher kommt das Popup eben bei jedem Besuch. */
+    }
+  };
+
+  const banner = document.querySelector<HTMLElement>('[data-le-banner]');
+  const popup = document.querySelector<HTMLElement>('[data-le-popup]');
+  const backdrop = document.querySelector<HTMLElement>('[data-le-backdrop]');
+  const forms = Array.from(document.querySelectorAll<HTMLFormElement>('[data-le-form]'));
+
+  /* ------------------------------------------------------------------ */
+  /* Formulare                                                           */
+  /* ------------------------------------------------------------------ */
+
+  function mostrarEnLista(): void {
+    for (const form of forms) {
+      form.hidden = true;
+      const ok = form.nextElementSibling as HTMLElement | null;
+      if (ok?.matches('[data-le-ok]')) ok.hidden = false;
+    }
+  }
+
+  for (const form of forms) {
+    const err = form.querySelector<HTMLElement>('[data-le-error]')!;
+    const btn = form.querySelector<HTMLButtonElement>('[data-le-enviar]')!;
+    const textoBtn = btn.textContent ?? '';
+    const lang = form.dataset.lang === 'en' ? 'en' : 'es';
+    const origen = form.dataset.origen === 'popup' ? 'popup' : 'banner';
+    const dict = JSON.parse(form.dataset.textos ?? 'null') as null | Record<string, string>;
+
+    const fallo = (msg: string): void => {
+      err.textContent = msg;
+      err.hidden = false;
+    };
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      err.hidden = true;
+
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      const datos = new FormData(form);
+
+      // Honigtopf gefüllt: stillschweigend "Erfolg" melden, nichts senden.
+      if (String(datos.get('web') ?? '') !== '') {
+        mostrarEnLista();
+        return;
+      }
+
+      const consentTexto = (
+        form.querySelector('[data-le-consent-texto]')?.textContent ?? ''
+      ).trim();
+
+      btn.disabled = true;
+      btn.textContent = dict?.enviando ?? '…';
+
+      const r = await anotarEnLista({
+        nombre: String(datos.get('nombre') ?? ''),
+        mail: String(datos.get('mail') ?? ''),
+        idioma: lang,
+        origen,
+        consentimiento: datos.get('consentimiento') !== null,
+        consentimientoTexto: consentTexto,
+      });
+
+      btn.disabled = false;
+      btn.textContent = textoBtn;
+
+      if (r.ok) {
+        poner(CLAVE_LISTA, '1');
+        mostrarEnLista();
+        if (popup && !popup.hidden) {
+          // Kurz die Bestätigung stehen lassen, dann schliessen.
+          window.setTimeout(() => cerrar(false), 3500);
+        }
+        return;
+      }
+      if (r.detalle) console.warn('[lista-espera]', r.motivo, r.detalle);
+      fallo(
+        (r.motivo === 'rechazado' ? dict?.errRechazado : dict?.errConexion) ??
+          'Error',
+      );
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Popup                                                               */
+  /* ------------------------------------------------------------------ */
+
+  let abierto = false;
+  let abridor: HTMLElement | null = null;
+
+  const FOCUSABLE =
+    'a[href],button:not([disabled]),input:not([disabled]):not([tabindex="-1"]),[tabindex]:not([tabindex="-1"])';
+
+  function abrir(): void {
+    if (!popup || !backdrop || abierto) return;
+    abierto = true;
+    abridor = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    backdrop.hidden = false;
+    popup.hidden = false;
+    // Ein Frame später, damit die Einblendung (CSS) wirklich läuft.
+    requestAnimationFrame(() => {
+      backdrop.classList.add('is-on');
+      popup.classList.add('is-on');
+    });
+    popup.querySelector<HTMLElement>('input[name="nombre"]')?.focus({ preventScroll: true });
+    document.addEventListener('keydown', teclas, true);
+  }
+
+  function cerrar(recordar = true): void {
+    if (!popup || !backdrop || !abierto) return;
+    abierto = false;
+    if (recordar && leer(CLAVE_LISTA) !== '1') poner(CLAVE_CERRADO, String(Date.now()));
+    document.removeEventListener('keydown', teclas, true);
+    backdrop.classList.remove('is-on');
+    popup.classList.remove('is-on');
+    window.setTimeout(() => {
+      popup.hidden = true;
+      backdrop.hidden = true;
+    }, 260);
+    abridor?.focus({ preventScroll: true });
+  }
+
+  function teclas(ev: KeyboardEvent): void {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      cerrar();
+      return;
+    }
+    if (ev.key !== 'Tab' || !popup) return;
+    const items = Array.from(popup.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+      (el) => el.offsetParent !== null,
+    );
+    if (items.length === 0) return;
+    const primero = items[0];
+    const ultimo = items[items.length - 1];
+    if (ev.shiftKey && document.activeElement === primero) {
+      ev.preventDefault();
+      ultimo.focus();
+    } else if (!ev.shiftKey && document.activeElement === ultimo) {
+      ev.preventDefault();
+      primero.focus();
+    }
+  }
+
+  popup?.querySelector('[data-le-cerrar]')?.addEventListener('click', () => cerrar());
+  backdrop?.addEventListener('click', () => cerrar());
+
+  function yaNoCorresponde(): boolean {
+    if (leer(CLAVE_LISTA) === '1') return true;
+    const cerrado = Number(leer(CLAVE_CERRADO));
+    return cerrado > 0 && Date.now() - cerrado < PAUSA_DIAS * 86400000;
+  }
+
+  /** Steht gerade etwas im Weg? Dann später nochmal versuchen. */
+  function ocupado(): boolean {
+    // Apertura läuft noch.
+    const raiz = document.documentElement;
+    if (document.getElementById('apertura') && !raiz.classList.contains('apertura-aus')) {
+      return true;
+    }
+    // Ein anderer Dialog ist offen (Buchung, Schulmodul-Formular, …).
+    const otros = document.querySelectorAll<HTMLElement>('[role="dialog"]:not([hidden])');
+    for (const d of otros) if (d !== popup) return true;
+    // Das Banner ist gerade im Bild: dort kann man sich ohnehin eintragen.
+    if (banner) {
+      const r = banner.getBoundingClientRect();
+      if (r.top < innerHeight * 0.85 && r.bottom > innerHeight * 0.15) return true;
+    }
+    return false;
+  }
+
+  if (popup && !yaNoCorresponde()) {
+    let gestartet = false;
+    const intentar = (): void => {
+      if (gestartet) return;
+      if (yaNoCorresponde()) return;
+      if (ocupado()) {
+        window.setTimeout(intentar, 3000);
+        return;
+      }
+      gestartet = true;
+      abrir();
+    };
+
+    const timer = window.setTimeout(intentar, ESPERA_MS);
+    const alScrollen = (): void => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      if (max > 0 && scrollY / max >= SCROLL_MIN) {
+        removeEventListener('scroll', alScrollen);
+        window.clearTimeout(timer);
+        intentar();
+      }
+    };
+    addEventListener('scroll', alScrollen, { passive: true });
+  }
+</script>
+
+<style>
+  /* ---------- Banner ---------- */
+  .le-banner {
+    display: grid;
+    gap: var(--sp-5);
+    align-items: center;
+    justify-items: center;
+    margin-top: clamp(3rem, 8vw, 5rem);
+    padding: clamp(1.5rem, 5vw, 2.5rem);
+    border-radius: var(--r-lg);
+    background: linear-gradient(150deg, #fffdf8, var(--miel-100));
+    box-shadow: var(--shadow-soft);
+    color: var(--tinta);
+  }
+
+  @media (min-width: 780px) {
+    .le-banner {
+      grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+      gap: var(--sp-7);
+      justify-items: start;
+    }
+  }
+
+  .le-book {
+    width: min(70vw, 240px);
+  }
+
+  .le-book svg {
+    width: 100%;
+    overflow: visible;
+  }
+
+  .le-cover {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transform: rotateX(24deg);
+  }
+
+  .le-glow {
+    opacity: 0.8;
+  }
+
+  .le-sparks circle {
+    animation: le-spark 2.8s ease-in-out infinite;
+  }
+  .le-sparks circle:nth-child(2) { animation-delay: 0.5s; }
+  .le-sparks circle:nth-child(3) { animation-delay: 1s; }
+
+  @keyframes le-spark {
+    0%, 100% { opacity: 0.2; transform: translateY(2px); }
+    50% { opacity: 1; transform: translateY(-4px); }
+  }
+
+  .le-copy {
+    display: grid;
+    gap: var(--sp-2);
+    justify-items: start;
+    width: 100%;
+  }
+
+  .le-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-variation-settings: 'SOFT' 70, 'WONK' 1;
+    font-size: var(--fs-700);
+    line-height: var(--lh-tight);
+  }
+
+  .le-bubble {
+    font-size: var(--fs-400);
+    padding: var(--sp-3) var(--sp-4);
+    margin-block: var(--sp-1);
+  }
+
+  .le-bubble::after {
+    display: none;
+  }
+
+  .le-text {
+    margin: 0;
+    font-size: var(--fs-300);
+    color: var(--c-text-soft);
+    max-width: 34rem;
+  }
+
+  .le-badge {
+    margin-block: var(--sp-1) var(--sp-2);
+  }
+
+  /* ---------- Popup ---------- */
+  .le-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: rgba(51, 41, 31, 0.45);
+    opacity: 0;
+    transition: opacity var(--dur-2) var(--ease-out);
+  }
+
+  .le-backdrop.is-on {
+    opacity: 1;
+  }
+
+  .le-popup {
+    position: fixed;
+    z-index: 901;
+    left: 50%;
+    top: 50%;
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    display: grid;
+    gap: var(--sp-3);
+    padding: clamp(1.5rem, 5vw, 2.25rem);
+    border-radius: var(--r-lg);
+    background: linear-gradient(150deg, #fffdf8, var(--miel-100));
+    box-shadow: var(--shadow-modal);
+    color: var(--tinta);
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.97);
+    transition:
+      opacity var(--dur-2) var(--ease-out),
+      transform var(--dur-3) var(--ease-out);
+  }
+
+  .le-popup.is-on {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .le-popup[hidden],
+  .le-backdrop[hidden] {
+    display: none;
+  }
+
+  .le-popup-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-variation-settings: 'SOFT' 70, 'WONK' 1;
+    font-size: var(--fs-700);
+    line-height: var(--lh-tight);
+    padding-right: 2rem;
+  }
+
+  .le-cerrar {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.75rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 0;
+    border-radius: var(--r-full);
+    background: transparent;
+    color: var(--tinta-suave);
+    font-size: 1.75rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .le-cerrar:hover {
+    background: var(--miel-200);
+  }
+
+  .le-cerrar:focus-visible {
+    outline: 3px solid var(--miel-500);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .le-sparks circle {
+      animation: none;
+    }
+    .le-backdrop,
+    .le-popup {
+      transition: none;
+    }
+  }
+
+  :global(html.reduced-motion) .le-sparks circle {
+    animation: none;
+  }
+</style>

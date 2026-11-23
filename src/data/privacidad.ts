@@ -38,7 +38,7 @@ import type { Lang } from '../i18n';
  */
 
 /** Mailadresse für Auskunft, Berichtigung und Löschung. PLATZHALTER. */
-export const contactoDatos = 'hola@retonosdeleden.uy';
+export const contactoDatos = 'hola@retoniosdeleden.com';
 
 /** Aufsichtsbehörde. Fest, kein Platzhalter. */
 export const urcdpUrl = 'https://www.gub.uy/unidad-reguladora-control-datos-personales/';
@@ -48,7 +48,7 @@ export const urcdpUrl = 'https://www.gub.uy/unidad-reguladora-control-datos-pers
  * mitgeändert — sonst behauptet die Seite eine Aktualität, die nicht
  * stimmt.
  */
-export const privacidadFecha = '2026-09-01';
+export const privacidadFecha = '2026-11-23';
 
 export interface PrivacidadSeccion {
   titulo: string;
@@ -106,10 +106,17 @@ export const privacidad: Record<Lang, PrivacidadContenido> = {
         ],
       },
       {
+        titulo: 'Lista de espera del libro',
+        parrafos: [
+          'Si te anotás en la lista de espera de "Luna y el secreto de la colmena", guardamos tu nombre y tu correo, nada más. Los usamos para una sola cosa: escribirte una vez cuando el libro salga.',
+          'La casilla de consentimiento viene vacía y guardamos la fecha y el texto exacto que viste. No mandamos newsletter ni otros avisos, y no cedemos tus datos a nadie. Los guardamos hasta avisarte; después los borramos. Si querés salir de la lista antes, escribinos a ' + contactoDatos + ' y te borramos de verdad. Tus derechos de acceso, corrección y borrado son los mismos que se explican más abajo.',
+        ],
+      },
+      {
         titulo: 'Para qué NO los usamos',
         parrafos: [
           'Los datos de una consulta sirven para responder esa consulta y coordinar esa visita. Nada más.',
-          'No mandamos newsletter, no armamos listas de difusión, no los vendemos ni los cedemos a terceros, y no los usamos para ofrecerte otra cosa. Por eso el formulario no tiene ninguna casilla de "quiero recibir novedades": no la necesitamos y no queremos tenerla.',
+          'No mandamos newsletter, no armamos listas de difusión, no los vendemos ni los cedemos a terceros, y no los usamos para ofrecerte otra cosa. Por eso el formulario de consultas no tiene ninguna casilla de "quiero recibir novedades". La única excepción es la lista de espera del libro, que explicamos justo arriba y que sirve para un solo aviso.',
         ],
       },
       {
@@ -191,10 +198,17 @@ export const privacidad: Record<Lang, PrivacidadContenido> = {
         ],
       },
       {
+        titulo: 'Book waiting list',
+        parrafos: [
+          'If you join the waiting list for "Luna y el secreto de la colmena", we store your name and your email, nothing else. We use them for one thing only: to write to you once, when the book comes out.',
+          'The consent box is empty by default and we store the date and the exact wording you saw. We send no newsletter or other messages, and pass your details to nobody. We keep them until we have let you know; after that we delete them. If you want to leave the list sooner, write to ' + contactoDatos + ' and we delete you for real. Your rights of access, correction and deletion are the ones explained below.',
+        ],
+      },
+      {
         titulo: 'What we do NOT use it for',
         parrafos: [
           'The details from an enquiry serve to answer that enquiry and arrange that visit. Nothing else.',
-          'We send no newsletter, build no mailing lists, sell or pass nothing on to third parties, and do not use your details to offer you something else. That is why the form has no "keep me posted" box: we do not need one and do not want one.',
+          'We send no newsletter, build no mailing lists, sell or pass nothing on to third parties, and do not use your details to offer you something else. That is why the enquiry form has no "keep me posted" box. The only exception is the book waiting list, explained just above, which serves a single notification.',
         ],
       },
       {

@@ -15,6 +15,7 @@ import { listChatThreads } from './chat-store';
 import * as casas from './casas-view';
 import * as modulos from './modulos-view';
 import * as onTour from './on-tour-view';
+import * as listaEspera from './lista-espera-view';
 import * as talleres from './workshops-view';
 import * as documentos from './documents-view';
 import '../../styles/admin/shell.css';
@@ -46,13 +47,13 @@ function isRouted(view: AdminView): view is RoutedView {
   return 'mount' in view;
 }
 
-type Section = 'talleres' | 'casas' | 'modulos' | 'onTour' | 'documentos';
+type Section = 'talleres' | 'casas' | 'modulos' | 'onTour' | 'listaEspera' | 'documentos';
 
 // On Tour montiert ueber mount(container, route) statt ueber
 // mountList/mountEditor: der Bereich hat drei Ansichten statt zwei
 // (Seminarliste, Seminareditor, Zoneneditor). Die Zonen bekommen bewusst
 // keinen eigenen Knopf in der Kopfzeile -- Begruendung in on-tour-view.ts.
-const views: Record<Section, AdminView> = { talleres, casas, modulos, onTour, documentos };
+const views: Record<Section, AdminView> = { talleres, casas, modulos, onTour, listaEspera, documentos };
 
 /**
  * Rolle der angemeldeten Person, einmal beim Anmelden geladen.
@@ -104,6 +105,7 @@ function section(route: Route): Section {
   if (DOCUMENT_VIEWS.has(route.view)) return 'documentos';
   if (route.view === 'casas' || route.view === 'casa') return 'casas';
   if (route.view === 'modulos' || route.view === 'modulo') return 'modulos';
+  if (route.view === 'listaEspera') return 'listaEspera';
   if (route.view === 'onTour' || route.view === 'seminario' || route.view === 'zona') {
     return 'onTour';
   }
@@ -259,6 +261,7 @@ const NAV_TARGETS: Record<Section, Route> = {
   casas: { view: 'casas' },
   modulos: { view: 'modulos' },
   onTour: { view: 'onTour' },
+  listaEspera: { view: 'listaEspera' },
   documentos: { view: 'documentos' },
 };
 

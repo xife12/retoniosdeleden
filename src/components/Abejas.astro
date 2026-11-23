@@ -1,7 +1,7 @@
 ---
 import type { Dict, Lang } from '../i18n';
 import BeeMeli from './BeeMeli.astro';
-import { libroActivo } from '../config';
+import ListaEspera from './ListaEspera.astro';
 
 interface Props {
   t: Dict;
@@ -10,7 +10,6 @@ interface Props {
 
 const { t, lang } = Astro.props;
 const a = t.abejas;
-const a2 = t.libroTeaser;
 
 /* Positionen der 5 Kreislauf-Stationen auf dem Ring (in %) */
 const nodes = a.cycle.map((c, i) => {
@@ -215,41 +214,8 @@ const nodes = a.cycle.map((c, i) => {
       </div>
     </div>
 
-    {/* Einladung ins Buch — ruht, solange `libroActivo` aus ist (src/config.ts) */}
-    {libroActivo && (
-    <a class="libro-teaser" href={`/${lang}/${lang === 'es' ? 'libro' : 'book'}`} data-reveal>
-      <span class="lt-book" aria-hidden="true">
-        <svg viewBox="0 0 200 150">
-          <ellipse cx="100" cy="134" rx="76" ry="10" fill="#8a7b68" opacity="0.2" filter="url(#wc-wash)" />
-          <g class="lt-glow">
-            <ellipse cx="100" cy="96" rx="58" ry="22" fill="url(#pg-sol)" opacity="0.85" filter="url(#wc-wash)" />
-          </g>
-          <path d="M24 128 L 24 66 C 56 52, 96 52, 100 62 L 100 128 Z" fill="#c1714f" filter="url(#wc-soft)" />
-          <path d="M176 128 L 176 66 C 144 52, 104 52, 100 62 L 100 128 Z" fill="#a85f40" filter="url(#wc-soft)" />
-          <g class="lt-cover">
-            <path d="M100 62 C 96 52, 56 52, 24 66 L 24 60 C 56 44, 96 44, 100 54 Z" fill="#8f4c31" filter="url(#wc-rough)" />
-            <path d="M100 54 C 104 44, 144 44, 176 60 L 176 66 C 144 52, 104 52, 100 62 Z" fill="#7d4029" filter="url(#wc-rough)" />
-          </g>
-          <g class="lt-pages" fill="#fffdf8" opacity="0.9">
-            <path d="M32 122 L 32 70 C 58 60, 92 60, 96 68 L 96 122 Z" filter="url(#wc-rough)" />
-            <path d="M168 122 L 168 70 C 142 60, 108 60, 104 68 L 104 122 Z" filter="url(#wc-rough)" />
-          </g>
-          <g class="lt-sparks" fill="#f3c87f">
-            <circle cx="76" cy="46" r="3" /><circle cx="118" cy="38" r="2.4" /><circle cx="98" cy="30" r="2" />
-          </g>
-        </svg>
-      </span>
-
-      <span class="lt-copy">
-        <span class="kicker">{a2.kicker}</span>
-        <strong class="lt-title">{a2.title}</strong>
-        <span class="bubble lt-bubble">{a2.bubble}</span>
-        <span class="lt-text">{a2.text}</span>
-        <span class="btn btn--sm lt-cta">{a2.cta}</span>
-        <span class="chip chip--miel lt-badge">{a2.badge}</span>
-      </span>
-    </a>
-    )}
+    {/* Warteliste für das Buch (Banner + Popup), siehe ListaEspera.astro */}
+    <ListaEspera t={t} lang={lang} />
   </div>
 </section>
 
@@ -730,121 +696,5 @@ const nodes = a.cycle.map((c, i) => {
     padding: 0.5em 1.1em;
     font-weight: 600;
     font-size: var(--fs-300);
-  }
-
-  /* ---------- Einladung ins Buch ---------- */
-
-  .libro-teaser {
-    display: grid;
-    gap: var(--sp-5);
-    align-items: center;
-    justify-items: center;
-    margin-top: clamp(3rem, 8vw, 5rem);
-    padding: clamp(1.5rem, 5vw, 2.5rem);
-    border-radius: var(--r-lg);
-    background: linear-gradient(150deg, #fffdf8, var(--miel-100));
-    box-shadow: var(--shadow-soft);
-    text-decoration: none;
-    color: var(--tinta);
-    transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
-  }
-
-  @media (min-width: 780px) {
-    .libro-teaser {
-      grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
-      gap: var(--sp-7);
-      justify-items: start;
-    }
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .libro-teaser:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--shadow-lift);
-    }
-    .libro-teaser:hover .lt-cover {
-      transform: rotateX(38deg);
-    }
-    .libro-teaser:hover .lt-glow {
-      opacity: 1;
-    }
-  }
-
-  .libro-teaser:active {
-    transform: scale(0.99);
-  }
-
-  .lt-book {
-    width: min(70vw, 240px);
-  }
-
-  .lt-book svg {
-    width: 100%;
-    overflow: visible;
-  }
-
-  /* Der Buchdeckel hebt sich, das Honiglicht dringt heraus */
-  .lt-cover {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    transition: transform 620ms var(--ease-out);
-  }
-
-  .lt-glow {
-    opacity: 0.45;
-    transition: opacity 620ms var(--ease-out);
-  }
-
-  .lt-sparks circle {
-    animation: lt-spark 2.8s ease-in-out infinite;
-  }
-
-  .lt-sparks circle:nth-child(2) { animation-delay: 0.5s; }
-  .lt-sparks circle:nth-child(3) { animation-delay: 1s; }
-
-  @keyframes lt-spark {
-    0%, 100% { opacity: 0.2; transform: translateY(2px); }
-    50% { opacity: 1; transform: translateY(-4px); }
-  }
-
-  .lt-copy {
-    display: grid;
-    gap: var(--sp-2);
-    justify-items: start;
-  }
-
-  .lt-title {
-    font-family: var(--font-display);
-    font-variation-settings: 'SOFT' 70, 'WONK' 1;
-    font-size: var(--fs-700);
-    line-height: var(--lh-tight);
-  }
-
-  .lt-bubble {
-    font-size: var(--fs-400);
-    padding: var(--sp-3) var(--sp-4);
-    margin-block: var(--sp-1);
-  }
-
-  .lt-bubble::after {
-    display: none;
-  }
-
-  .lt-text {
-    font-size: var(--fs-300);
-    color: var(--c-text-soft);
-    max-width: 34rem;
-  }
-
-  .lt-cta {
-    margin-top: var(--sp-2);
-  }
-
-  .lt-badge {
-    margin-top: var(--sp-1);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .lt-sparks circle { animation: none; }
   }
 </style>
