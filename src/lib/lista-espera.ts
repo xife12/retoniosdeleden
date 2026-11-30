@@ -1,5 +1,5 @@
 /**
- * Warteliste für das Buch — Client-Seite von supabase/migrations/009_lista_espera.sql.
+ * Warteliste für das Buch — Client-Seite von supabase/migrations/015_lista_espera.sql.
  *
  * Dieselben Regeln wie in solicitudes.ts:
  *  - Der Supabase-Client wird erst beim Absenden geladen, damit die Seite

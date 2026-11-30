@@ -4,13 +4,15 @@
  * das sich nach einigen Sekunden öffnet. Beide benutzen dasselbe Formular
  * (ListaEsperaForm.astro) und dasselbe Skript hier unten.
  *
- * Die Daten gehen in public.lista_espera (Migration 009) und sind im
+ * Die Daten gehen in public.lista_espera (Migration 015) und sind im
  * Backend unter "Lista de espera" zu sehen.
  *
  * Unabhängig von `libroActivo` (src/config.ts): das Buch selbst ist noch
  * nicht erreichbar, die Warteliste soll aber schon laufen.
  */
 import type { Dict, Lang } from '../i18n';
+import { Image } from 'astro:assets';
+import teaserImg from '../assets/libro/teaser-meli.jpg';
 import ListaEsperaForm from './ListaEsperaForm.astro';
 
 interface Props {
@@ -23,26 +25,15 @@ const l = t.listaEspera;
 ---
 
 <aside class="le-banner" data-le-banner data-reveal aria-labelledby="le-banner-tit">
-  <span class="le-book" aria-hidden="true">
-    <svg viewBox="0 0 200 150">
-      <ellipse cx="100" cy="134" rx="76" ry="10" fill="#8a7b68" opacity="0.2" filter="url(#wc-wash)" />
-      <g class="le-glow">
-        <ellipse cx="100" cy="96" rx="58" ry="22" fill="url(#pg-sol)" opacity="0.85" filter="url(#wc-wash)" />
-      </g>
-      <path d="M24 128 L 24 66 C 56 52, 96 52, 100 62 L 100 128 Z" fill="#c1714f" filter="url(#wc-soft)" />
-      <path d="M176 128 L 176 66 C 144 52, 104 52, 100 62 L 100 128 Z" fill="#a85f40" filter="url(#wc-soft)" />
-      <g class="le-cover">
-        <path d="M100 62 C 96 52, 56 52, 24 66 L 24 60 C 56 44, 96 44, 100 54 Z" fill="#8f4c31" filter="url(#wc-rough)" />
-        <path d="M100 54 C 104 44, 144 44, 176 60 L 176 66 C 144 52, 104 52, 100 62 Z" fill="#7d4029" filter="url(#wc-rough)" />
-      </g>
-      <g fill="#fffdf8" opacity="0.9">
-        <path d="M32 122 L 32 70 C 58 60, 92 60, 96 68 L 96 122 Z" filter="url(#wc-rough)" />
-        <path d="M168 122 L 168 70 C 142 60, 108 60, 104 68 L 104 122 Z" filter="url(#wc-rough)" />
-      </g>
-      <g class="le-sparks" fill="#f3c87f">
-        <circle cx="76" cy="46" r="3" /><circle cx="118" cy="38" r="2.4" /><circle cx="98" cy="30" r="2" />
-      </g>
-    </svg>
+  <span class="le-book">
+    <Image
+      src={teaserImg}
+      alt={l.imgAlt}
+      widths={[360, 520, 720]}
+      sizes="(min-width: 780px) 320px, 80vw"
+      loading="lazy"
+      class="le-img"
+    />
   </span>
 
   <div class="le-copy">
@@ -317,33 +308,17 @@ const l = t.listaEspera;
   }
 
   .le-book {
-    width: min(70vw, 240px);
+    width: min(80vw, 320px);
+    display: block;
+    transform: rotate(-2deg);
   }
 
-  .le-book svg {
+  .le-img {
+    display: block;
     width: 100%;
-    overflow: visible;
-  }
-
-  .le-cover {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    transform: rotateX(24deg);
-  }
-
-  .le-glow {
-    opacity: 0.8;
-  }
-
-  .le-sparks circle {
-    animation: le-spark 2.8s ease-in-out infinite;
-  }
-  .le-sparks circle:nth-child(2) { animation-delay: 0.5s; }
-  .le-sparks circle:nth-child(3) { animation-delay: 1s; }
-
-  @keyframes le-spark {
-    0%, 100% { opacity: 0.2; transform: translateY(2px); }
-    50% { opacity: 1; transform: translateY(-4px); }
+    height: auto;
+    border-radius: var(--r-md, 1rem);
+    box-shadow: var(--shadow-lift);
   }
 
   .le-copy {
@@ -461,16 +436,10 @@ const l = t.listaEspera;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .le-sparks circle {
-      animation: none;
-    }
     .le-backdrop,
     .le-popup {
       transition: none;
     }
   }
 
-  :global(html.reduced-motion) .le-sparks circle {
-    animation: none;
-  }
 </style>

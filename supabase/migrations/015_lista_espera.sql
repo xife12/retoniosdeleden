@@ -1,5 +1,5 @@
 -- ============================================================================
--- 009 — Warteliste für das Buch ("lista_espera")
+-- 015 — Warteliste für das Buch ("lista_espera")
 --
 -- Wer sich auf der Website einträgt, wird benachrichtigt, sobald das Buch
 -- "Luna y el secreto de la colmena" erscheint. Erhoben werden genau zwei
@@ -20,7 +20,7 @@
 --           siehe Kopf von 005_solicitudes.sql; die Warteliste erweitert
 --           diese Anmeldung.
 --
--- Läuft nach 008. Setzt public.is_admin() aus 002 voraus.
+-- Läuft nach 014. Setzt public.is_admin() aus 002 voraus.
 -- ============================================================================
 
 create table if not exists public.lista_espera (

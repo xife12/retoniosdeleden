@@ -9,7 +9,7 @@ import '../../styles/admin/lista-espera.css';
 /**
  * "Lista de espera": die Anmeldungen für das Buch.
  *
- * Gegenstück zu public.lista_espera (supabase/migrations/009_lista_espera.sql).
+ * Gegenstück zu public.lista_espera (supabase/migrations/015_lista_espera.sql).
  * Die Ansicht ist bewusst schlicht: Liste, Suche, Filter, Status wechseln,
  * endgültig löschen, CSV und Mailadressen kopieren. Namen und Adressen
  * werden nie nachträglich geändert (Nachweis der Einwilligung, Ley 18.331).
